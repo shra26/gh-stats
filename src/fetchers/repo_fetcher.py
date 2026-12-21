@@ -10,12 +10,7 @@ from common.http_client import graphql, GraphQLError
 
 _REPO_QUERY = """
 query getRepo($login: String!, $repo: String!) {
-  user(login: $login) {
-    repository(name: $repo) {
-      ...RepoInfo
-    }
-  }
-  organization(login: $login) {
+  repositoryOwner(login: $login) {
     repository(name: $repo) {
       ...RepoInfo
     }
@@ -43,8 +38,10 @@ fragment RepoInfo on Repository {
 def fetch_repo(username: str, reponame: str, *, token: str) -> dict[str, Any]:
     """Fetch metadata for a single public repository owned by a user or org.
 
-    Queries both the ``user`` and ``organization`` root fields and picks
-    whichever returns a non-null repository. Private repos are rejected.
+    Queries ``repositoryOwner``, which resolves both users and organizations.
+    Asking ``user`` and ``organization`` side by side fails, because GitHub
+    returns an error for whichever of the two the login is not.
+    Private repos are rejected.
 
     Args:
         username: GitHub login (user or org name).
@@ -57,16 +54,13 @@ def fetch_repo(username: str, reponame: str, *, token: str) -> dict[str, Any]:
         isArchived, isTemplate.
 
     Raises:
-        GraphQLError: If both user.repository and organization.repository are null,
+        GraphQLError: If the owner or repository does not exist,
             or if the repo is private.
     """
     body = graphql(_REPO_QUERY, {"login": username, "repo": reponame}, token)
     data: dict[str, Any] = body["data"]
 
-    user_node: dict[str, Any] | None = (data.get("user") or {}).get("repository")
-    org_node: dict[str, Any] | None = (data.get("organization") or {}).get("repository")
-
-    repo: dict[str, Any] | None = user_node or org_node
+    repo: dict[str, Any] | None = (data.get("repositoryOwner") or {}).get("repository")
 
     if repo is None:
         raise GraphQLError(
