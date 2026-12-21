@@ -16,6 +16,7 @@ query getUserStats($login: String!) {
     name
     contributionsCollection {
       totalCommitContributions
+      restrictedContributionsCount
       totalPullRequestReviewContributions
     }
     repositoriesContributedTo(first: 1, includeUserRepositories: true) {
@@ -50,9 +51,7 @@ query getUserStats($login: String!) {
       totalCount
       nodes {
         name
-        stargazers {
-          totalCount
-        }
+        stargazerCount
       }
       pageInfo {
         hasNextPage
@@ -68,6 +67,7 @@ def fetch_stats(
     username: str,
     *,
     include_all_commits: bool = False,
+    count_private: bool = False,
     exclude_repo: list[str] | None = None,
     token: str,
 ) -> dict[str, Any]:
@@ -78,6 +78,12 @@ def fetch_stats(
         include_all_commits: When True, fetch total commit count via REST search
             (all-time, crosses year boundaries). When False, use contributionsCollection
             (current year only, fast, no extra API call).
+        count_private: When True, add the user's private contributions to the commit
+            count. GitHub only reports them as one total (restrictedContributionsCount:
+            private commits, pull requests and issues together), and only for users who
+            turned on "Private contributions" on their profile; otherwise it is 0.
+            Ignored with include_all_commits, where the search already uses the token's
+            own repository access.
         exclude_repo: Repository names (not full names) to exclude from star count.
         token: GitHub PAT with read:user + public_repo scope.
 
@@ -96,7 +102,7 @@ def fetch_stats(
     total_stars: int = 0
     for repo in user["repositories"]["nodes"]:
         if repo["name"] not in exclude:
-            total_stars += repo["stargazers"]["totalCount"]
+            total_stars += repo["stargazerCount"]
 
     # -- Commits ---------------------------------------------------------------
     if include_all_commits:
@@ -109,6 +115,8 @@ def fetch_stats(
         total_commits: int = search_body["total_count"]
     else:
         total_commits = user["contributionsCollection"]["totalCommitContributions"]
+        if count_private:
+            total_commits += user["contributionsCollection"]["restrictedContributionsCount"]
 
     # -- Derived metrics -------------------------------------------------------
     total_prs: int = user["pullRequests"]["totalCount"]

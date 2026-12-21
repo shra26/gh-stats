@@ -55,6 +55,7 @@ Parameters are passed as query strings. Color values are **hex without a leading
 | `theme` | Named color theme | `tokyonight`, `dark`, `radical`, `gruvbox` |
 | `hide` | Comma-separated stats to omit | `stars,commits,prs,issues,contribs` |
 | `hide_border` | Remove card border | `true` |
+| `count_private` | Add private contributions to the commit count (stats card). Needs "Private contributions" turned on in the GitHub profile. | `true` |
 | `hide_title` | Remove card title | `true` |
 | `show_icons` | Show stat icons (stats card) | `true` |
 | `title_color` | Title hex color | `e7a900` |

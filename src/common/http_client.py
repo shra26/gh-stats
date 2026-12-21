@@ -94,6 +94,10 @@ def _classify_graphql_errors(errors: list[dict[str, Any]]) -> GitHubError:
 
     # Generic GraphQL error -- surface the full payload.
     first_msg: str = errors[0].get("message", "GraphQL error") if errors else "GraphQL error"
+    # Name the fields GitHub refused, so a token that lacks a permission says which one.
+    paths = sorted({".".join(str(p) for p in err["path"]) for err in errors if err.get("path")})
+    if paths:
+        first_msg = f"{first_msg} (fields: {', '.join(paths)})"
     return GraphQLError(first_msg, errors)
 
 

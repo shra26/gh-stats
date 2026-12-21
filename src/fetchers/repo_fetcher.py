@@ -28,9 +28,7 @@ fragment RepoInfo on Repository {
   isPrivate
   isArchived
   isTemplate
-  stargazers {
-    totalCount
-  }
+  stargazerCount
   description
   primaryLanguage {
     color
@@ -89,7 +87,7 @@ def fetch_repo(username: str, reponame: str, *, token: str) -> dict[str, Any]:
         "nameWithOwner": repo["nameWithOwner"],
         "description": repo.get("description"),
         "primaryLanguage": primary_lang,
-        "starCount": repo["stargazers"]["totalCount"],
+        "starCount": repo["stargazerCount"],
         "forkCount": repo["forkCount"],
         "isArchived": repo.get("isArchived", False),
         "isTemplate": repo.get("isTemplate", False),
