@@ -12,31 +12,35 @@ from common.icons import ICONS
 from common.render_utils import encode_html, k_formatter, wrap_text_multiline, clamp
 
 # ---------------------------------------------------------------------------
-# Constants
+# Layout (px). The card wrapper already indents the body by its 25px padding_x.
+# Every y below is a text baseline, measured from the top of the card.
 # ---------------------------------------------------------------------------
 
 _CARD_WIDTH = 400
-_CARD_HEIGHT = 120
-_REPO_ICON_SIZE = 16
-_FOOTER_Y = 100  # y position of the footer row within the body group
+_ICON_SIZE = 16
+_PAD_TOP = 25            # top edge of the title row
+_TITLE_BASELINE = 12.5   # 13px title text level with the 16px icon drawn from 0
+_DESC_FIRST = 45         # baseline of the first description line
+_DESC_STEP = 18          # distance between description lines
+_DESC_CHARS = 52         # 12px text in 350px of usable width
+_FOOTER_GAP = 30         # last text baseline to footer baseline
+_PAD_BOTTOM = 22         # footer baseline to bottom edge
 
 
 def _lang_dot(color: str | None) -> str:
     c = color if color else "#858585"
-    return (
-        f'<circle cx="0" cy="-5" r="6" fill="{c}"/>'
-    )
+    return f'<circle cx="6" cy="-4" r="6" fill="{c}"/>'
 
 
 def _icon_text(icon_svg: str, label: str, text_color: str, x: float = 0) -> str:
-    """Render an inline icon followed by a text label in a <g>."""
+    """Render an inline icon followed by a text label, both centred on baseline -4."""
     return (
         f'<g transform="translate({x:.1f}, 0)">'
-        f'<svg x="0" y="-13" width="{_REPO_ICON_SIZE}" height="{_REPO_ICON_SIZE}" '
+        f'<svg x="0" y="-12" width="{_ICON_SIZE}" height="{_ICON_SIZE}" '
         f'viewBox="0 0 16 16" fill="{text_color}">'
         f'{icon_svg}'
         f'</svg>'
-        f'<text x="{_REPO_ICON_SIZE + 4}" y="0" fill="{text_color}" '
+        f'<text x="{_ICON_SIZE + 5}" y="0" fill="{text_color}" '
         f'font-size="12" font-family="Segoe UI,Ubuntu,sans-serif">'
         f'{encode_html(label)}'
         f'</text>'
@@ -108,7 +112,7 @@ def render_repo_card(repo: dict, options: dict | None = None) -> str:
 
     # Description
     raw_desc: str = repo.get("description") or ""
-    desc_lines_list = wrap_text_multiline(raw_desc, width=55, max_lines=desc_lines) if raw_desc else []
+    desc_lines_list = wrap_text_multiline(raw_desc, width=_DESC_CHARS, max_lines=desc_lines) if raw_desc else []
 
     # Primary language
     primary_lang: dict | None = repo.get("primaryLanguage")
@@ -120,70 +124,65 @@ def render_repo_card(repo: dict, options: dict | None = None) -> str:
 
     # ---------- Build body SVG ----------
     parts: list[str] = []
-    y = 0
 
-    # Repo icon + title in header
+    # Title row: repo icon + name
     repo_icon_svg = ICONS.get("repos", "")
     parts.append(
-        f'<svg x="0" y="{y}" width="{_REPO_ICON_SIZE}" height="{_REPO_ICON_SIZE}" '
+        f'<svg x="0" y="0" width="{_ICON_SIZE}" height="{_ICON_SIZE}" '
         f'viewBox="0 0 16 16" fill="{icon_color}">'
         f'{repo_icon_svg}'
         f'</svg>'
-        f'<text x="{_REPO_ICON_SIZE + 6}" y="{y + 12}" fill="{title_color}" '
-        f'font-size="13" font-weight="bold" font-family="Segoe UI,Ubuntu,sans-serif">'
+        f'<text x="{_ICON_SIZE + 8}" y="{_TITLE_BASELINE}" fill="{title_color}" '
+        f'font-size="14" font-weight="600" font-family="Segoe UI,Ubuntu,sans-serif">'
         f'{encode_html(title)}'
         f'</text>'
     )
 
-    # Badges (Archived / Template)
-    badge_x = _REPO_ICON_SIZE + 8 + len(title) * 7.5
+    # Badges (Archived / Template), after the name
+    badge_x = _ICON_SIZE + 8 + len(title) * 8 + 8
     for badge in badges:
+        badge_w = len(badge) * 6 + 12
         parts.append(
-            f'<g transform="translate({badge_x:.0f}, {y})">'
-            f'<rect x="0" y="0" rx="2" ry="2" width="{len(badge) * 6 + 8}" height="14" '
-            f'fill="none" stroke="{text_color}" stroke-opacity="0.4" stroke-width="1"/>'
-            f'<text x="4" y="10" fill="{text_color}" font-size="9" '
-            f'font-family="Segoe UI,Ubuntu,sans-serif">{encode_html(badge)}</text>'
+            f'<g transform="translate({badge_x:.0f}, 0)">'
+            f'<rect x="0" y="0" rx="8" ry="8" width="{badge_w}" height="16" '
+            f'fill="none" stroke="{text_color}" stroke-opacity="0.5" stroke-width="1"/>'
+            f'<text x="{badge_w / 2:.1f}" y="11.5" text-anchor="middle" fill="{text_color}" '
+            f'font-size="10" font-family="Segoe UI,Ubuntu,sans-serif">{encode_html(badge)}</text>'
             f'</g>'
         )
-        badge_x += len(badge) * 6 + 14
-
-    y += 22
+        badge_x += badge_w + 6
 
     # Description lines
-    for line in desc_lines_list:
+    last_baseline = None
+    for i, line in enumerate(desc_lines_list):
+        last_baseline = _DESC_FIRST + i * _DESC_STEP
         parts.append(
-            f'<text x="0" y="{y}" fill="{text_color}" font-size="11" '
+            f'<text x="0" y="{last_baseline}" fill="{text_color}" font-size="12" '
             f'font-family="Segoe UI,Ubuntu,sans-serif">{encode_html(line)}</text>'
         )
-        y += 16
 
-    # Footer: language dot, stars, forks
-    footer_y = max(y + 10, 70)
+    # Footer: language, stars, forks
+    # Without a description the footer takes the first description line's place.
+    footer_y = _DESC_FIRST if last_baseline is None else last_baseline + _FOOTER_GAP
     footer_parts: list[str] = []
     footer_x = 0.0
 
     if lang_name:
-        dot_svg = _lang_dot(lang_color)
         footer_parts.append(
             f'<g transform="translate({footer_x:.1f}, 0)">'
-            f'{dot_svg}'
-            f'<text x="14" y="0" fill="{text_color}" font-size="11" '
+            f'{_lang_dot(lang_color)}'
+            f'<text x="18" y="0" fill="{text_color}" font-size="12" '
             f'font-family="Segoe UI,Ubuntu,sans-serif">{encode_html(lang_name)}</text>'
             f'</g>'
         )
-        footer_x += len(lang_name) * 7 + 24
+        footer_x += 18 + len(lang_name) * 7 + 20
 
-    star_svg = ICONS.get("star", "")
     star_label = k_formatter(star_count)
-    parts_star = _icon_text(star_svg, star_label, text_color, x=footer_x)
-    footer_parts.append(parts_star)
-    footer_x += len(star_label) * 7 + 28
+    footer_parts.append(_icon_text(ICONS.get("star", ""), star_label, text_color, x=footer_x))
+    footer_x += _ICON_SIZE + 5 + len(star_label) * 7 + 20
 
-    fork_svg = ICONS.get("repos", "")
     fork_label = k_formatter(fork_count)
-    parts_fork = _icon_text(fork_svg, fork_label, text_color, x=footer_x)
-    footer_parts.append(parts_fork)
+    footer_parts.append(_icon_text(ICONS.get("fork", ""), fork_label, text_color, x=footer_x))
 
     parts.append(
         f'<g transform="translate(0, {footer_y})">'
@@ -191,20 +190,20 @@ def render_repo_card(repo: dict, options: dict | None = None) -> str:
         + "</g>"
     )
 
-    card_height = footer_y + 24
-
     card = Card(
         width=_CARD_WIDTH,
-        height=card_height,
+        height=0,
         border_radius=border_radius,
         colors=colors,
         custom_title=None,
         default_title=title,
     )
-    # Repo card renders its own title inline in the body; suppress the card chrome title
+    # The repo card draws its own title inside the body, so hide the card title.
+    # Set the height afterwards: hiding the title would otherwise trim 30px off it.
     card.set_hide_title(True)
+    card.height = _PAD_TOP + footer_y + _PAD_BOTTOM
     if hide_border:
         card.set_hide_border(True)
 
-    body = f'<g transform="translate(20, 20)">{"".join(parts)}</g>'
+    body = f'<g transform="translate(0, {_PAD_TOP})">{"".join(parts)}</g>'
     return card.render(body)
