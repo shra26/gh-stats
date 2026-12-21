@@ -69,6 +69,17 @@ resource "aws_wafv2_web_acl" "this" {
       managed_rule_group_statement {
         vendor_name = "AWS"
         name        = "AWSManagedRulesAnonymousIpList"
+
+        # GitHub serves README images through its camo proxy, which runs on
+        # hosting-provider IPs. Blocking them returns 403 for every card shown
+        # on github.com, so this one rule only counts. AnonymousIPList (VPNs,
+        # proxies, Tor) still blocks.
+        rule_action_override {
+          name = "HostingProviderIPList"
+          action_to_use {
+            count {}
+          }
+        }
       }
     }
 
