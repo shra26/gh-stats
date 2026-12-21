@@ -62,12 +62,14 @@ def _route_stats(params: dict[str, str]) -> tuple[str, str]:
     username = _validate_username(params.get("username"))
 
     include_all_commits = parse_bool(params.get("include_all_commits"))
+    count_private = parse_bool(params.get("count_private"))
     exclude_repo = parse_array(params.get("exclude_repo"))
 
     data = retry_with_pat_rotation(
         lambda token: fetch_stats(
             username,
             include_all_commits=include_all_commits,
+            count_private=count_private,
             exclude_repo=exclude_repo,
             token=token,
         )
