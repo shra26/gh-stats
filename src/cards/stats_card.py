@@ -157,12 +157,13 @@ def _build_stat_rows(
             icon_el = ""
             label_x = 0
 
-        # Label text
+        # Label text. y is the text baseline: 12.5 puts 13px text level with
+        # the 16px icon drawn from y=0, as the original card does.
         safe_label = encode_html(label)
         label_el = (
             f'<text class="stat bold" '
             f'x="{label_x}" '
-            f'y="0" '
+            f'y="12.5" '
             f'fill="{text_color}" '
             f'font-size="13" '
             f'font-family="Segoe UI, Ubuntu, Sans-Serif">'
@@ -174,7 +175,7 @@ def _build_stat_rows(
         value_el = (
             f'<text class="stat bold" '
             f'x="200" '
-            f'y="0" '
+            f'y="12.5" '
             f'text-anchor="middle" '
             f'fill="{text_color}" '
             f'font-size="13" '
@@ -393,14 +394,16 @@ def render_stats_card(
     stat_rows, row_count = _build_stat_rows(stats, opts, icon_color, text_color)
 
     # -- Card height ----------------------------------------------------------
-    # Match the original JS heuristic:
-    #   base 45px + rows * line_height + title area (50px when shown).
-    title_height = 0 if hide_title else 50
-    card_height = max(45 + (row_count * line_height) + title_height, 150)
+    # Match the original JS card: base 45px + (rows + 1) * line_height,
+    # 30px shorter when the title is hidden.
+    card_height = max(45 + (row_count + 1) * line_height, 150)
+    if hide_title:
+        card_height -= 30
 
     # -- Rank ring position (right side of card) ------------------------------
     ring_x = card_width - 90  # leaves ~90px margin on the right
-    ring_y = (card_height // 2) - 20
+    # Matches the original card: the ring sits level with the middle of the stat rows.
+    ring_y = (card_height // 2) - 50
 
     # -- Assemble body SVG ----------------------------------------------------
     # Stats group on the left
