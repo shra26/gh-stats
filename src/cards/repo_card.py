@@ -25,6 +25,8 @@ _DESC_STEP = 18          # distance between description lines
 _DESC_CHARS = 52         # 12px text in 350px of usable width
 _FOOTER_GAP = 30         # last text baseline to footer baseline
 _PAD_BOTTOM = 22         # footer baseline to bottom edge
+_BODY_WIDTH = _CARD_WIDTH - 2 * 25  # inside the card's 25px side padding
+_TITLE_CHAR_W = 8        # rough width of one 14px bold title character
 
 
 def _lang_dot(color: str | None) -> str:
@@ -110,6 +112,15 @@ def render_repo_card(repo: dict, options: dict | None = None) -> str:
     if repo.get("isTemplate"):
         badges.append("Template")
 
+    # Fit the title and badges inside the card: badge widths are known, so
+    # shorten the title (with an ellipsis) to the room that is left.
+    badge_widths = [len(b) * 6 + 12 for b in badges]
+    badges_room = sum(w + 6 for w in badge_widths) + (8 if badges else 0)
+    title_room = _BODY_WIDTH - (_ICON_SIZE + 8) - badges_room
+    max_title_chars = max(title_room // _TITLE_CHAR_W, 4)
+    if len(title) > max_title_chars:
+        title = title[: max_title_chars - 1].rstrip() + "\u2026"
+
     # Description
     raw_desc: str = repo.get("description") or ""
     desc_lines_list = wrap_text_multiline(raw_desc, width=_DESC_CHARS, max_lines=desc_lines) if raw_desc else []
@@ -139,9 +150,8 @@ def render_repo_card(repo: dict, options: dict | None = None) -> str:
     )
 
     # Badges (Archived / Template), after the name
-    badge_x = _ICON_SIZE + 8 + len(title) * 8 + 8
-    for badge in badges:
-        badge_w = len(badge) * 6 + 12
+    badge_x = _ICON_SIZE + 8 + len(title) * _TITLE_CHAR_W + 8
+    for badge, badge_w in zip(badges, badge_widths):
         parts.append(
             f'<g transform="translate({badge_x:.0f}, 0)">'
             f'<rect x="0" y="0" rx="8" ry="8" width="{badge_w}" height="16" '

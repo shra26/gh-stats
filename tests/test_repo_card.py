@@ -63,3 +63,38 @@ def test_forks_use_the_fork_icon_not_the_repo_icon():
     assert ICONS["fork"] in svg
     # The repo icon appears once, in the title row only.
     assert svg.count(ICONS["repos"]) == 1
+
+
+def _badge_right_edges(svg: str) -> list[float]:
+    # Each badge is <g transform="translate(X, 0)"><rect ... width="W" ...>
+    return [
+        float(x) + float(w)
+        for x, w in re.findall(r'<g transform="translate\(([0-9.]+), 0\)"><rect x="0" y="0" rx="8" ry="8" width="([0-9.]+)"', svg)
+    ]
+
+
+class TestTitleAndBadgesFit:
+    def _long(self, **flags):
+        repo = _repo("Desc")
+        repo["name"] = "a-very-long-repository-name-that-keeps-going-and-going"
+        repo["nameWithOwner"] = "someone-with-a-long-handle/" + repo["name"]
+        repo.update(flags)
+        return repo
+
+    def test_badges_stay_inside_the_card(self):
+        svg = render_repo_card(self._long(isArchived=True, isTemplate=True), {"show_owner": "true"})
+        edges = _badge_right_edges(svg)
+        assert len(edges) == 2
+        assert max(edges) <= 350
+
+    def test_long_title_is_shortened_with_an_ellipsis(self):
+        svg = render_repo_card(self._long(isArchived=True), {"show_owner": "true"})
+        assert "&#8230;</text>" in svg  # encoded ellipsis
+        assert "and-going</text>" not in svg
+
+    def test_short_title_is_left_alone(self):
+        repo = _repo("Desc")
+        repo["isArchived"] = True
+        svg = render_repo_card(repo, {})
+        assert ">tool</text>" in svg
+        assert "&#8230;" not in svg
