@@ -20,54 +20,12 @@ resource "aws_cloudfront_cache_policy" "this" {
     enable_accept_encoding_gzip   = true
     enable_accept_encoding_brotli = true
 
-    # Only known card params are in the cache key; unknown params are dropped, so
-    # random extra params cannot bust the cache and force Lambda/GitHub API calls.
+    # All query params are in the cache key. A whitelist of only the card params
+    # would stop random extra params from busting the cache, but CloudFront allows
+    # at most 10 query strings in a cache policy and the cards read about 40.
+    # The API Gateway stage throttle (apigw.tf) caps what cache-busting can cost.
     query_strings_config {
-      query_string_behavior = "whitelist"
-      query_strings {
-        items = [
-          "api_domain",
-          "bg_color",
-          "border_color",
-          "border_radius",
-          "cache_seconds",
-          "card_width",
-          "commits_year",
-          "count_private",
-          "count_weight",
-          "custom_title",
-          "description_lines_count",
-          "disable_animations",
-          "display_format",
-          "exclude_repo",
-          "hide",
-          "hide_border",
-          "hide_progress",
-          "hide_rank",
-          "hide_title",
-          "icon_color",
-          "id",
-          "include_all_commits",
-          "langs_count",
-          "layout",
-          "line_height",
-          "number_format",
-          "number_precision",
-          "rank_icon",
-          "repo",
-          "ring_color",
-          "show",
-          "show_icons",
-          "show_owner",
-          "size_weight",
-          "stats_format",
-          "text_bold",
-          "text_color",
-          "theme",
-          "title_color",
-          "username",
-        ]
-      }
+      query_string_behavior = "all"
     }
 
     headers_config {
