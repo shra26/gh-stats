@@ -103,6 +103,15 @@ def _build_stat_rows(
             commits_label = "Total Commits (this year)"
         standard.append(("commits", "commits", commits_label, stats.get("totalCommits", 0)))
 
+    # Private contributions (count_private): commits, PRs and issues in private
+    # repos as one total, so they get their own row instead of joining commits.
+    private_contribs = stats.get("privateContributions")
+    if private_contribs is not None and "private" not in hide:
+        private_label = (
+            f"Private Activity ({commits_year})" if commits_year else "Private Activity (this year)"
+        )
+        standard.append(("private", "lock", private_label, private_contribs))
+
     if "prs" not in hide:
         standard.append(("prs", "prs", "Total PRs", stats.get("totalPRs", 0)))
 
@@ -460,7 +469,12 @@ def render_stats_card(
     a11y_desc = (
         f"Total Stars Earned: {stats.get('totalStars', 0)}, "
         f"Total Commits: {stats.get('totalCommits', 0)}, "
-        f"Total PRs: {stats.get('totalPRs', 0)}, "
+        + (
+            f"Private Activity: {stats['privateContributions']}, "
+            if stats.get("privateContributions") is not None
+            else ""
+        )
+        + f"Total PRs: {stats.get('totalPRs', 0)}, "
         f"Total Issues: {stats.get('totalIssues', 0)}, "
         f"Contributed to (last year): {stats.get('contributedTo', 0)}, "
         f"Rank: {rank_data.get('level', 'C')}"

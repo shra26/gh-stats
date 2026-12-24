@@ -45,10 +45,19 @@ class TestCountPrivate:
     def test_default_counts_public_commits_only(self, canned):
         data = stats_fetcher.fetch_stats("someone", token="t")
         assert data["totalCommits"] == 171
+        assert data["privateContributions"] is None
 
-    def test_count_private_adds_restricted_contributions(self, canned):
+    def test_count_private_keeps_private_activity_out_of_commits(self, canned):
+        # restrictedContributionsCount mixes private commits, PRs and issues,
+        # so it must not be reported as commits.
         data = stats_fetcher.fetch_stats("someone", count_private=True, token="t")
-        assert data["totalCommits"] == 171 + 790
+        assert data["totalCommits"] == 171
+        assert data["privateContributions"] == 790
+
+    def test_count_private_still_raises_rank(self, canned):
+        public = stats_fetcher.fetch_stats("someone", token="t")
+        private = stats_fetcher.fetch_stats("someone", count_private=True, token="t")
+        assert private["rank"]["percentile"] < public["rank"]["percentile"]
 
     def test_query_asks_for_restricted_count(self):
         assert "restrictedContributionsCount" in stats_fetcher._STATS_QUERY
