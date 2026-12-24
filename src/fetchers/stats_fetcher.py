@@ -78,12 +78,13 @@ def fetch_stats(
         include_all_commits: When True, fetch total commit count via REST search
             (all-time, crosses year boundaries). When False, use contributionsCollection
             (current year only, fast, no extra API call).
-        count_private: When True, add the user's private contributions to the commit
-            count. GitHub only reports them as one total (restrictedContributionsCount:
-            private commits, pull requests and issues together), and only for users who
-            turned on "Private contributions" on their profile; otherwise it is 0.
-            Ignored with include_all_commits, where the search already uses the token's
-            own repository access.
+        count_private: When True, also return the user's private contributions as
+            privateContributions. GitHub only reports them as one total
+            (restrictedContributionsCount: private commits, pull requests and issues
+            together), so they are kept apart from the commit count. It is only
+            non-zero for users who turned on "Private contributions" on their
+            profile. Ignored with include_all_commits, where the search already uses
+            the token's own repository access.
         exclude_repo: Repository names (not full names) to exclude from star count.
         token: GitHub PAT with read:user + public_repo scope.
 
@@ -91,7 +92,7 @@ def fetch_stats(
         Dict with keys: name, username, totalStars, totalCommits, totalPRs,
         totalPRsMerged, mergedPRsPercentage, totalReviews, totalIssues,
         totalDiscussionsStarted, totalDiscussionsAnswered, contributedTo,
-        followers, rank.
+        followers, rank, and privateContributions (None unless count_private).
     """
     exclude: set[str] = set(exclude_repo or [])
 
@@ -115,8 +116,12 @@ def fetch_stats(
         total_commits: int = search_body["total_count"]
     else:
         total_commits = user["contributionsCollection"]["totalCommitContributions"]
-        if count_private:
-            total_commits += user["contributionsCollection"]["restrictedContributionsCount"]
+
+    # -- Private contributions -------------------------------------------------
+    # Not added to totalCommits: GitHub does not say how many of them are commits.
+    private_contributions: int | None = None
+    if count_private and not include_all_commits:
+        private_contributions = user["contributionsCollection"]["restrictedContributionsCount"]
 
     # -- Derived metrics -------------------------------------------------------
     total_prs: int = user["pullRequests"]["totalCount"]
@@ -138,7 +143,8 @@ def fetch_stats(
     # -- Rank ------------------------------------------------------------------
     rank: dict[str, Any] = calculate_rank(
         all_commits=include_all_commits,
-        commits=total_commits,
+        # The rank still credits private activity, weighted as commits.
+        commits=total_commits + (private_contributions or 0),
         prs=total_prs,
         issues=total_issues,
         reviews=total_reviews,
@@ -151,6 +157,7 @@ def fetch_stats(
         "username": username,
         "totalStars": total_stars,
         "totalCommits": total_commits,
+        "privateContributions": private_contributions,
         "totalPRs": total_prs,
         "totalPRsMerged": total_prs_merged,
         "mergedPRsPercentage": merged_prs_percentage,
