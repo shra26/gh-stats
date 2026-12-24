@@ -395,6 +395,7 @@ def render_top_languages_card(
         card_width = 0
     if not card_width:
         card_width = _COMPACT_CARD_WIDTH if layout == "compact" else _CARD_WIDTH
+    card_width = clamp(card_width, 100, 1000)
 
     try:
         border_radius = float(opts.get("border_radius", 4.5))

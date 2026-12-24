@@ -21,3 +21,9 @@ variable "reserved_concurrency" {
   type        = number
   default     = -1
 }
+
+variable "gh_whitelist" {
+  description = "Comma-separated GitHub usernames the instance may serve. Empty = allow ANY user (spends your PAT quota on strangers); set this in production."
+  type        = string
+  default     = ""
+}
