@@ -359,7 +359,7 @@ def render_stats_card(
     hide_border: bool = bool(opts.get("hide_border", False))
     show_icons: bool = bool(opts.get("show_icons", False))
     disable_animations: bool = bool(opts.get("disable_animations", False))
-    line_height: int = int(opts.get("line_height", 25) or 25)
+    line_height: int = clamp(int(opts.get("line_height", 25) or 25), 10, 100)
     border_radius: float = float(opts.get("border_radius", 4.5) or 4.5)
     number_format: str = opts.get("number_format", "short") or "short"
     number_precision: int = int(opts.get("number_precision", 1) or 1)

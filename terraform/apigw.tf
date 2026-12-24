@@ -26,6 +26,12 @@ resource "aws_apigatewayv2_stage" "default" {
   name        = "$default"
   auto_deploy = true
 
+  # The execute-api URL is public and bypasses CloudFront/WAF, so cap it here.
+  default_route_settings {
+    throttling_rate_limit  = 20
+    throttling_burst_limit = 40
+  }
+
   tags = {
     Project = var.project_name
   }

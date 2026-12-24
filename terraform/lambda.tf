@@ -24,6 +24,7 @@ resource "aws_lambda_function" "this" {
   environment {
     variables = {
       SSM_PAT_PARAM = aws_ssm_parameter.pats.name
+      GH_WHITELIST  = var.gh_whitelist
     }
   }
 

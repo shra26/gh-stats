@@ -46,6 +46,9 @@ def _svg_response(
         "headers": {
             "content-type": "image/svg+xml; charset=utf-8",
             "cache-control": cache_control_header(cache_seconds),
+            # Cards are images; stop scripts if one is opened directly.
+            "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            "x-content-type-options": "nosniff",
         },
         "body": svg,
         "isBase64Encoded": False,
@@ -118,9 +121,11 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     except (GraphQLError, GitHubError) as exc:
         logger.error("GitHub API error: %s", exc, exc_info=True)
+        # GraphQLError texts are GitHub's "not found"/permission messages; other
+        # GitHubErrors can carry raw upstream response bodies, so keep those generic.
         return _error_response(
             "Something went wrong",
-            str(exc)[:120],
+            str(exc)[:120] if isinstance(exc, GraphQLError) else "GitHub API error",
         )
 
     except Exception as exc:  # noqa: BLE001 -- intentional catch-all for error card

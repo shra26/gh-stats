@@ -227,11 +227,13 @@ def render_wakatime_card(wakatime: dict, options: dict | None = None) -> str:
         card_width = 0
     if not card_width:
         card_width = _CARD_WIDTH
+    card_width = clamp(card_width, 100, 1000)
 
     try:
         line_height = int(opts.get("line_height", _ROW_HEIGHT))
     except (TypeError, ValueError):
         line_height = _ROW_HEIGHT
+    line_height = clamp(line_height, 10, 100)
 
     try:
         border_radius = float(opts.get("border_radius", 4.5))

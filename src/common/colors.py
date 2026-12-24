@@ -21,6 +21,9 @@ _HEX_RE = re.compile(
 )
 
 
+_ANGLE_RE = re.compile(r"^-?[0-9]{1,4}(?:\.[0-9]{1,3})?$")
+
+
 def is_valid_hex_color(color: str) -> bool:
     """Return True if *color* is a bare hex color string (3/4/6/8 digits, no '#')."""
     if not isinstance(color, str):
@@ -32,10 +35,13 @@ def is_valid_gradient(parts: list[str]) -> bool:
     """
     Return True if *parts* represents a valid gradient spec.
 
-    A gradient has more than 2 elements: the first element is a rotation angle
-    (not validated) and every subsequent element must be a valid hex color.
+    A gradient has more than 2 elements: the first element is a numeric rotation
+    angle and every subsequent element must be a valid hex color.
     """
     if len(parts) <= 2:
+        return False
+    # The angle is interpolated into an SVG attribute; accept numbers only.
+    if not _ANGLE_RE.match(parts[0]):
         return False
     return all(is_valid_hex_color(p) for p in parts[1:])
 
